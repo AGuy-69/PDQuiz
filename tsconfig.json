@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "strict": true,
+    "noEmitOnError": true,
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "files": [
+    "src/types.ts",
+    "src/icons.ts",
+    "src/liquid.ts",
+    "src/scene.ts",
+    "src/syllabus.ts",
+    "src/score.ts",
+    "src/groq.ts",
+    "src/app.ts"
+  ]
+}
