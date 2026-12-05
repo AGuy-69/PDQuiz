@@ -224,7 +224,8 @@ main { background: linear-gradient(var(--cloud), #E9EEFF 40rem); }
   font-size: var(--t-sm); font-weight: 700; color: var(--ink-2);
 }
 .chip:active { border-radius: 12px; background: color-mix(in srgb, var(--tone) 12%, #fff); }
-.chip[aria-current="true"] { border-color: transparent; }
+/* Pilihan aktif tanpa latar: saat ditekan ia naik ke lapisannya sendiri (transform), dan latar putih akan menutupi pil. */
+.chip[aria-current="true"] { border-color: transparent; background: transparent; }
 .chip[data-lit] { color: #fff; }
 
 .seg { --tone: var(--night); display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--s1); padding: var(--s1); border: 1px solid var(--line); border-radius: var(--r-tile); background: var(--surface); }
@@ -290,6 +291,11 @@ button.opt:active { transform: scale(.985); transition-duration: 100ms; }
 .meter { display: block; block-size: 4px; max-inline-size: 12rem; border-radius: 2px; background: var(--line-2); overflow: hidden; }
 .meter-fill { display: block; block-size: 100%; background: var(--tone); transform: scaleX(0); transform-origin: left; transition: transform 300ms var(--ease-out); }
 
+/* rumus LaTeX (KaTeX) */
+.katex { font-size: 1.08em; }
+.katex-display { margin: var(--s2) 0; padding-block: var(--s1); overflow-x: auto; overflow-y: hidden; }
+.otext .katex-display { margin: 0; }
+
 /* ---------- hasil ---------- */
 
 .result { display: grid; justify-items: center; gap: var(--s4); margin-block-end: var(--s12); text-align: center; }
@@ -353,6 +359,8 @@ button.opt:active { transform: scale(.985); transition-duration: 100ms; }
   .bar { flex-wrap: wrap; border-radius: var(--r-panel); padding: var(--s3); }
   .bar-info { flex-basis: 100%; padding-inline: var(--s2); }
   .bar .btn { flex: 1; }
+  .opt:has(.tag) { flex-wrap: wrap; }
+  .opt .tag { flex-basis: 100%; padding-inline-start: 40px; }
 }
 
 /* ---------- gerak dikurangi, transparansi dikurangi ---------- */

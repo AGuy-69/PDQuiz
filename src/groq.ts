@@ -54,7 +54,9 @@ ${rules}
 
 Aturan:
 - 4 opsi, tepat satu benar. Dilarang opsi "semua benar", "A dan B benar", dan sejenisnya. Pengecoh harus masuk akal.
-- Tanpa LaTeX dan tanpa markdown. Tulis matematika dengan teks dan simbol Unicode (x², √, ×, ÷, ½, π, °).
+- Tulis setiap ekspresi matematika, rumus, pangkat, satuan berpangkat, dan rumus kimia dalam LaTeX di antara $...$, misalnya $\\\\frac{3}{4}$, $x^{2} - 5x + 6 = 0$, $\\\\sqrt{2}$, $45^{\\\\circ}$, $\\\\mathrm{m/s^{2}}$, $\\\\mathrm{H_{2}SO_{4}}$. Rumus panjang di "q" atau "explanation" boleh memakai $$...$$; opsi selalu memakai $...$.
+- Karena balasannya JSON, setiap backslash LaTeX ditulis ganda: "$\\\\times$", bukan "$\\times$".
+- Jangan pakai tanda $ untuk uang; tulis "Rp" atau "dolar". Selain LaTeX, jangan pakai markdown.
 - Soal tidak boleh membutuhkan gambar. Deskripsikan bangun, grafik, atau data dengan kata-kata atau tabel teks.
 - Hitung dan verifikasi jawaban dengan teliti sebelum menulisnya.
 - "explanation": 1-3 kalimat, langkah atau konsep kunci.
@@ -74,28 +76,41 @@ function shuffle<T>(a: T[]): T[] {
 }
 
 // Batas kepercayaan: output model tidak dipercaya, bentuknya divalidasi dan soal rusak dibuang.
+// Model sering lupa menggandakan backslash LaTeX di dalam JSON. Backslash yang bukan escape JSON yang sah
+// (misalnya \sqrt atau \pi) digandakan sebelum JSON.parse supaya parse tidak gagal.
+function escapeStrayBackslashes(json: string): string {
+  return json.replace(/\\(["\\/bfnrt]|u[0-9a-fA-F]{4})|\\/g, (m, ok) => (ok ? m : "\\\\"));
+}
+
+// Escape yang sah tapi salah arti (\frac jadi form feed + "rac", \times jadi tab + "imes", \neq jadi baris baru + "eq")
+// dikembalikan menjadi perintah LaTeX, hanya di dalam $...$ supaya baris baru di teks biasa tidak tersentuh.
+const TEX_CONTROL: Record<string, string> = { "\b": "\\b", "\f": "\\f", "\n": "\\n", "\r": "\\r", "\t": "\\t" };
+function fixTex(s: string): string {
+  return s.replace(/\$\$[\s\S]*?\$\$|\$[^$]*\$/g, (m) => m.replace(/[\b\f\r\t]|\n(?=[a-zA-Z])/g, (c) => TEX_CONTROL[c]));
+}
+
 function parseQuiz(text: string): Quiz {
   let raw: any;
-  try { raw = JSON.parse(text); } catch { throw new Error("Respons AI tidak bisa dibaca. Coba buat ulang."); }
+  try { raw = JSON.parse(escapeStrayBackslashes(text)); } catch { throw new Error("Respons AI tidak bisa dibaca. Coba buat ulang."); }
 
   const passages: Record<string, Passage> = {};
   for (const p of Array.isArray(raw?.passages) ? raw.passages : []) {
-    if (p?.id && p?.text) passages[String(p.id)] = { id: String(p.id), title: String(p.title ?? ""), text: String(p.text), type: p.type === "dialogue" ? "dialogue" : "text" };
+    if (p?.id && p?.text) passages[String(p.id)] = { id: String(p.id), title: fixTex(String(p.title ?? "")), text: fixTex(String(p.text)), type: p.type === "dialogue" ? "dialogue" : "text" };
   }
 
   const questions: Question[] = [];
   for (const r of Array.isArray(raw?.questions) ? raw.questions : []) {
-    const opts: string[] = Array.isArray(r?.options) ? r.options.map((o: unknown) => String(o).replace(/^\s*[A-D][.)]\s+/, "")) : [];
+    const opts: string[] = Array.isArray(r?.options) ? r.options.map((o: unknown) => fixTex(String(o).replace(/^\s*[A-D][.)]\s+/, ""))) : [];
     if (!r?.q || opts.length !== 4 || !Number.isInteger(r.answer) || r.answer < 0 || r.answer > 3) continue;
     // Opsi skala sikap (Sangat setuju ... Sangat tidak setuju) harus tetap berurutan; selain itu diacak
     // karena model cenderung menaruh jawaban benar di posisi yang sama.
     const order = opts.every((o) => /setuju/i.test(o)) ? [0, 1, 2, 3] : shuffle([0, 1, 2, 3]);
     questions.push({
       tag: r.tag ? String(r.tag) : undefined,
-      q: String(r.q),
+      q: fixTex(String(r.q)),
       options: order.map((i) => opts[i]),
       answer: order.indexOf(r.answer),
-      explanation: String(r.explanation ?? ""),
+      explanation: fixTex(String(r.explanation ?? "")),
       passage: r.passage && passages[String(r.passage)] ? String(r.passage) : undefined,
     });
   }
@@ -112,6 +127,7 @@ function errorText(status: number, data: any): string {
   if (status === 401) return "API key ditolak Groq. Periksa kembali key-nya.";
   if (status === 429) return "Batas pemakaian Groq tercapai. Tunggu sebentar, lalu coba lagi.";
   if (status === 413) return "Permintaan terlalu besar untuk batas akun Groq. Kurangi jumlah soal.";
+  if (data?.error?.code === "json_validate_failed") return "Respons AI tidak berbentuk JSON yang benar. Coba buat ulang.";
   return data?.error?.message ?? `Groq mengembalikan error ${status}.`;
 }
 

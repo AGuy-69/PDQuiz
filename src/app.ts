@@ -1,3 +1,5 @@
+declare function renderMathInElement(el: HTMLElement, options: object): void;
+
 type Kid = Node | string | null | false;
 
 function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, unknown> = {}, ...kids: Kid[]): HTMLElementTagNameMap[K] {
@@ -57,7 +59,19 @@ function render(): void {
   setSceneActive(S.view === "setup");
   const view = { setup: setupView, loading: loadingView, quiz: quizView, result: resultView }[S.view];
   main.replaceChildren(view());
+  if (S.view === "quiz" || S.view === "result") typeset(main);
   if (focusKey) main.querySelector<HTMLElement>(`[data-k="${focusKey}"]`)?.focus();
+}
+
+// Mengubah LaTeX di antara $...$ dan $$...$$ menjadi rumus (KaTeX, dari vendor/katex).
+// Pecahan selalu berukuran penuh (\dfrac) karena pecahan sebaris terlalu kecil untuk dibaca di opsi.
+// Rumus yang tidak valid tetap tampil sebagai teks aslinya, berwarna merah, tanpa menghentikan halaman.
+function typeset(el: HTMLElement): void {
+  renderMathInElement(el, {
+    delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }],
+    macros: { "\\frac": "\\dfrac" },
+    throwOnError: false,
+  });
 }
 
 function scrollToSetup(smooth: boolean): void {

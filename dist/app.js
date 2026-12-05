@@ -51,8 +51,20 @@ function render() {
     setSceneActive(S.view === "setup");
     const view = { setup: setupView, loading: loadingView, quiz: quizView, result: resultView }[S.view];
     main.replaceChildren(view());
+    if (S.view === "quiz" || S.view === "result")
+        typeset(main);
     if (focusKey)
         main.querySelector(`[data-k="${focusKey}"]`)?.focus();
+}
+// Mengubah LaTeX di antara $...$ dan $$...$$ menjadi rumus (KaTeX, dari vendor/katex).
+// Pecahan selalu berukuran penuh (\dfrac) karena pecahan sebaris terlalu kecil untuk dibaca di opsi.
+// Rumus yang tidak valid tetap tampil sebagai teks aslinya, berwarna merah, tanpa menghentikan halaman.
+function typeset(el) {
+    renderMathInElement(el, {
+        delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }],
+        macros: { "\\frac": "\\dfrac" },
+        throwOnError: false,
+    });
 }
 function scrollToSetup(smooth) {
     scrollTo({ top: main.offsetTop, behavior: smooth && !reduced.matches ? "smooth" : "instant" });

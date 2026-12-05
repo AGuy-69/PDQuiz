@@ -15,4 +15,5 @@ Edit file di `src/`, lalu jalankan `tsc -p .` (perlu TypeScript). Hasilnya masuk
 - `src/app.ts`       tampilan dan alur
 - `src/liquid.ts`    indikator pil untuk tab, submateri, tingkat, dan jumlah soal
 - `src/scene.ts`     pemandangan pembuka (SVG berlapis), pesawat kertas, dan paralaks
+- `vendor/katex/`    KaTeX 0.16 (lisensi MIT) untuk menampilkan rumus LaTeX di soal, opsi, dan pembahasan
 - `styles.css`       gaya; warna, jarak, sudut, bayangan, dan ukuran huruf ada di variabel `:root`
